@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BOTARENA — sealed bids, swapped seats, replayable duels · 30 orders ×2 legs, 6 bots, league + version diff</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #17100d; color: #f3e2c7; font-family: Georgia, 'Times New Roman', serif; }
+  .mono { font-family: 'Courier New', monospace; }
+  header { display: flex; align-items: center; gap: 18px; padding: 10px 18px 6px;
+    background: linear-gradient(180deg, #2b1a12, #17100d); border-bottom: 3px solid #b4552d; }
+  h1 { font-size: 34px; letter-spacing: 4px; color: #ffd166; text-shadow: 2px 2px 0 #7a2d12; }
+  h1 small { display: block; font-size: 12.5px; letter-spacing: 1px; color: #e8b48a; text-shadow: none; }
+  .seedbox { margin-left: auto; text-align: right; }
+  .seedbox .big { font-size: 30px; color: #7fe0c3; }
+  .seedbox .lab { font-size: 11px; letter-spacing: 2px; color: #c98f5f; }
+  nav { display: flex; gap: 6px; padding: 8px 18px 0; }
+  nav button, .ctl button, select, input { background: #2e1d14; color: #f3e2c7; border: 1px solid #b4552d;
+    padding: 6px 12px; font-family: 'Courier New', monospace; font-size: 14px; cursor: pointer; }
+  nav button.on { background: #b4552d; color: #fff7e8; font-weight: bold; }
+  main { padding: 10px 18px 14px; }
+  .grid { display: grid; grid-template-columns: 240px minmax(0, 1fr) 240px; gap: 12px; }
+  .grid > div { min-width: 0; }
+  .card { background: #221610; border: 1px solid #6e3b22; padding: 10px 12px; }
+  .card h2 { font-size: 22px; letter-spacing: 2px; }
+  .card .blurb { font-size: 12.5px; color: #d9b48f; min-height: 32px; }
+  .score { font-size: 44px; line-height: 1; }
+  .bar { height: 14px; background: #120b08; border: 1px solid #6e3b22; margin: 4px 0 8px; }
+  .bar i { display: block; height: 100%; }
+  .bidcard { text-align: center; font-size: 15px; padding: 8px; border: 2px dashed #6e3b22; min-height: 74px; }
+  .bidcard .bid { font-size: 38px; font-weight: bold; }
+  .bidcard.won { border-style: solid; border-color: #ffd166; background: #3a2410; }
+  canvas { width: 100%; display: block; border: 1px solid #6e3b22; background: #241611; }
+  .orderline { display: flex; justify-content: space-between; font-size: 16.5px; padding: 7px 4px 2px; white-space: nowrap; }
+  .orderline b { color: #ffd166; }
+  .queue { display: flex; flex-wrap: wrap; gap: 3px; margin: 8px 0; }
+  .queue i { flex: 1 0 calc(100% / 30 - 3px); height: 24px; background: #2e1d14; border: 1px solid #54301c; font-style: normal;
+    font-family: 'Courier New', monospace; font-size: 11px; text-align: center; line-height: 24px; color: #c98f5f; }
+  .queue i.done-a { background: #7a3c14; color: #ffe9c4; }
+  .queue i.done-b { background: #14524a; color: #d8fff2; }
+  .queue i.done-none { background: #1a120d; color: #6e5540; }
+  .queue i.now { outline: 2px solid #ffd166; color: #fff; }
+  .bottom { display: grid; grid-template-columns: 1fr 340px; gap: 12px; margin-top: 10px; }
+  .log { font-family: 'Courier New', monospace; font-size: 13.5px; line-height: 1.55; height: 148px; overflow: hidden; }
+  .log .win { color: #ffd166; } .log .dim { color: #a97c55; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ctl .lab { font-size: 12px; letter-spacing: 1px; color: #c98f5f; width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-family: 'Courier New', monospace; font-size: 16px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid #54301c; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #e8b48a; letter-spacing: 1px; }
+  .verdict { font-size: 21px; padding: 10px 12px; background: #2e1d14; border-left: 5px solid #ffd166; margin: 10px 0; }
+  pre { background: #120b08; border: 1px solid #54301c; padding: 12px; font-size: 13.5px; overflow: auto; }
+  textarea { width: 100%; height: 120px; background: #120b08; color: #b8e6c9; border: 1px solid #54301c;
+    font-family: 'Courier New', monospace; font-size: 11px; }
+  footer { padding: 4px 18px 12px; font-size: 13px; color: #c98f5f; font-family: 'Courier New', monospace; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BOTARENA<small>sealed bids · swapped seats · every loss replayable move by move</small></h1>
+  <div class="seedbox"><div class="lab">SEED · LOG HASH</div>
+    <div class="big mono" id="seedHash">—</div></div>
+</header>
+<nav id="tabs">
+  <button data-screen="arena" class="on">⚔ ARENA</button>
+  <button data-screen="replay">⟲ REPLAY</button>
+  <button data-screen="league">♛ LEAGUE</button>
+  <button data-screen="compare">⚖ VERSION DIFF</button>
+  <button data-screen="dev">&lt;/&gt; DEVELOPER</button>
+</nav>
+<main id="screen"></main>
+<footer id="footline"></footer>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
